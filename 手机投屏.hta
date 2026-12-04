@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=gb2312">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>手机投屏</title>
+<hta:application
+    id="oHTA"
+    applicationname="手机投屏"
+    border="thin"
+    caption="yes"
+    maximizebutton="no"
+    minimizebutton="yes"
+    innerborder="no"
+    scroll="no"
+    singleinstance="yes"
+    selection="no" />
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden;
+  font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  font-size:13px;color:#1f2328;background:#eef1f5;}
+#wrap{height:100%;display:flex;flex-direction:column;}
+#hdr{background:linear-gradient(135deg,#1a6dd4,#2b7fe0);color:#fff;padding:13px 18px 12px;flex:none;}
+#hdr h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.5px;}
+#hdr p{margin:4px 0 0;font-size:11px;opacity:.85;}
+#body{flex:1 1 auto;overflow-y:auto;padding:11px 13px 2px;}
+.card{background:#fff;border:1px solid #dfe3e8;border-radius:9px;margin-bottom:9px;}
+.card h2{margin:0;padding:8px 13px;font-size:12px;font-weight:600;color:#57606a;
+  background:#f7f8fa;border-bottom:1px solid #eceff2;border-radius:9px 9px 0 0;}
+.card .in{padding:8px 13px 10px;}
+.row{display:flex;align-items:center;padding:5px 0;}
+.row label{width:108px;color:#424a53;font-size:12.5px;flex:none;}
+.row input[type=text]{width:70px;padding:5px 8px;border:1px solid #d0d7de;border-radius:5px;
+  font-size:12.5px;font-family:Consolas,monospace;outline:none;background:#fff;}
+.row input[type=text]:focus{border-color:#1a6dd4;box-shadow:0 0 0 3px rgba(26,109,212,.12);}
+.row .unit{color:#8b949e;font-size:11.5px;margin-left:6px;}
+.row .hint{color:#8b949e;font-size:11px;margin-left:auto;}
+.chk{display:flex;padding:5px 0;}
+.chk input{margin:2px 8px 0 0;flex:none;}
+.chk .t{font-size:12.5px;color:#24292f;}
+.chk .d{font-size:11px;color:#8b949e;margin-top:2px;line-height:1.45;}
+#devBox{padding:9px 13px;display:flex;align-items:center;}
+#dot{width:8px;height:8px;border-radius:50%;background:#d0d7de;margin-right:8px;flex:none;
+  transition:background .2s;}
+#devBox.on #dot{background:#2da44e;box-shadow:0 0 0 3px rgba(45,164,78,.15);}
+#devBox.off #dot{background:#cf222e;box-shadow:0 0 0 3px rgba(207,34,46,.13);}
+#devtxt{font-size:12.5px;color:#24292f;}
+#refresh{margin-left:auto;padding:3px 10px;font-size:11.5px;border:1px solid #d0d7de;
+  background:#fff;border-radius:5px;cursor:pointer;color:#57606a;}
+#refresh:hover{background:#f3f4f6;}
+#btns{padding:3px 13px 11px;display:flex;flex:none;}
+button{font-family:inherit;cursor:pointer;border-radius:6px;font-size:12.5px;border:1px solid transparent;}
+#btnStart{flex:1 1 auto;background:#1a6dd4;color:#fff;font-weight:600;
+  font-size:13px;padding:9px 0;margin-right:8px;box-shadow:0 1px 2px rgba(26,109,212,.25);}
+#btnStart:hover{background:#155cb3;}
+#btnStart:active{background:#114a90;}
+.sec{background:#fff;border:1px solid #dfe3e8;color:#57606a;padding:8px 12px;margin-right:8px;}
+.sec:hover{background:#f6f8fa;}
+.sec.last{margin-right:0;}
+#foot{padding:0 13px 12px;flex:none;}
+.kv{background:#fff;border:1px solid #dfe3e8;border-radius:9px;padding:9px 13px;margin-bottom:8px;}
+.kv h3{margin:0 0 5px;font-size:11.5px;color:#57606a;font-weight:600;letter-spacing:.3px;}
+.kv .l{font-size:11.5px;color:#57606a;line-height:1.8;}
+.kv .l b{color:#24292f;font-weight:600;}
+kbd{display:inline-block;padding:1px 5px;font-family:Consolas,monospace;font-size:11px;
+  background:#f6f8fa;border:1px solid #d0d7de;border-bottom-width:2px;border-radius:4px;color:#24292f;}
+#errBox{display:none;margin:0 13px 9px;padding:9px 12px;background:#fff5f5;border:1px solid #ffc9c9;
+  border-radius:7px;color:#cf222e;font-size:12px;line-height:1.6;}
+.mini{padding:5px 12px;font-size:12px;background:#f6f8fa;border:1px solid #d0d7de;color:#24292f;border-radius:5px;cursor:pointer;font-family:inherit;}
+.mini:hover{background:#eef1f4;}
+.wininfo{margin-left:10px;color:#8b949e;font-size:11.5px;}
+::-ms-scrollbar{width:10px;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hdr">
+    <h1>手机投屏</h1>
+    <p>scrcpy 内核 · 画面镜像 + 键鼠互动 + 剪贴板同步</p>
+  </div>
+
+  <div id="body">
+    <div class="card">
+      <div id="devBox"><span id="dot"></span><span id="devtxt">正在检测设备…</span>
+        <button id="refresh">刷 新</button></div>
+    </div>
+
+    <div class="card">
+      <h2>画面参数</h2>
+      <div class="in">
+        <div class="row"><label>画面宽度上限</label>
+          <input type="text" id="txtSize" value="1152"><span class="unit">px</span>
+          <span class="hint">480~2400，超 943 窗口不再变大</span></div>
+        <div class="row"><label>视频码率</label>
+          <input type="text" id="txtBit" value="8"><span class="unit">Mbps</span>
+          <span class="hint">1 ~ 50，糊就调高</span></div>
+        <div class="row"><label>窗口位置 X</label>
+          <input type="text" id="txtX" value="100"><span class="unit">px</span></div>
+        <div class="row"><label>窗口位置 Y</label>
+          <input type="text" id="txtY" value="60"><span class="unit">px</span></div>
+        <div class="row" style="padding-top:9px;border-top:1px dashed #eceff2;margin-top:4px;">
+          <button class="mini" id="btnUseSelf">用本窗口定位</button>
+        </div>
+        <div class="row" style="padding:3px 0 0;"><span id="winInfo" class="wininfo" style="margin-left:0;">—</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>行为开关</h2>
+      <div class="in">
+        <div class="chk"><input type="checkbox" id="chkAwake"><div>
+          <div class="t">插线时保持手机亮屏</div>
+          <div class="d">投屏不会因为手机自动息屏而中断</div></div></div>
+        <div class="chk"><input type="checkbox" id="chkTop"><div>
+          <div class="t">窗口置顶</div>
+          <div class="d">投屏窗口始终浮在其他窗口上面，不会被挡住</div></div></div>
+        <div class="chk"><input type="checkbox" id="chkBorder"><div>
+          <div class="t">无边框窗口</div>
+          <div class="d">画面 = 窗口，点哪准哪；代价是不能拖动也不能改大小，关闭按 Alt+F4</div></div></div>
+        <div class="chk"><input type="checkbox" id="chkFull"><div>
+          <div class="t">全屏启动</div>
+          <div class="d">进来就满屏，F11 可退出全屏</div></div></div>
+        <div class="chk"><input type="checkbox" id="chkAudio"><div>
+          <div class="t">转发手机声音到电脑</div>
+          <div class="d">会和 AudioRelay 抢音频通道，一般保持关闭</div></div></div>
+        <div class="chk"><input type="checkbox" id="chkClose"><div>
+          <div class="t">启动后自动关闭这个设置窗</div>
+          <div class="d">勾上就是「双击 → 直接投屏」的一键体验</div></div></div>
+      </div>
+    </div>
+
+    <div id="errBox"></div>
+
+    <div class="kv">
+      <h3>快捷键（焦点在投屏窗口里）</h3>
+      <div class="l">
+        <kbd>F11</kbd> 全屏　<kbd>Alt</kbd>+<kbd>F4</kbd> 关闭　<kbd>Ctrl</kbd>+<kbd>B</kbd> 返回　<kbd>Ctrl</kbd>+<kbd>H</kbd> 桌面<br>
+        <kbd>Ctrl</kbd>+<kbd>P</kbd> 电源键　<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> 电脑剪贴板发到手机<br>
+        <span style="color:#8b949e;">以上快捷键统一用左 Ctrl 作修饰键（scrcpy 5 默认是 Alt，这里已改回 Ctrl）</span>
+      </div>
+    </div>
+
+    <div class="kv">
+      <h3>功能清单</h3>
+      <div class="l">
+        · 手机画面实时镜像到电脑，鼠标键盘直接操作手机<br>
+        · 剪贴板双向同步：电脑复制 → 手机粘贴，反之亦可<br>
+        · 拖窗口边缘调整大小，画面自动保持手机比例<br>
+        · 支持 USB 有线 / 无线投屏（先插线跑一次再拔）<br>
+        · 所有参数存在同目录 <b>手机投屏.ini</b>，记事本就能改<br>
+        · 每次启动会顺手恢复 <b>127.0.0.1:8787</b> 转发（定时拨号控制台的有线通道）
+      </div>
+    </div>
+  </div>
+
+  <div id="btns">
+    <button id="btnStart">启 动 投 屏</button>
+    <button class="sec" id="btnSave">保存设置</button>
+    <button class="sec last" id="btnReset">恢复默认</button>
+  </div>
+</div>
+
+<script language="JScript">
+var fso, sh, iniPath, srcExe, adbExe;
+
+function $(id){ return document.getElementById(id); }
+
+window.onload = function(){
+    try { window.resizeTo(452, 786); } catch(e){}
+    fso = new ActiveXObject("Scripting.FileSystemObject");
+    sh  = new ActiveXObject("WScript.Shell");
+    iniPath = getBaseDir() + "\\手机投屏.ini";
+    findTools();
+    loadCfg();
+    refreshDev();
+    $("btnStart").onclick = doStart;
+    $("btnSave").onclick  = function(){ saveCfg(); alert("设置已保存：\n" + iniPath); };
+    $("btnReset").onclick = doReset;
+    $("refresh").onclick  = refreshDev;
+    $("btnUseSelf").onclick = doUseSelf;
+};
+
+function getBaseDir(){
+    var p = decodeURI(window.location.href);
+    p = p.replace(/^file:\/{2,3}/i, "");
+    p = p.replace(/\//g, "\\");
+    var b = fso.GetParentFolderName(p);
+    if (!b) b = ".";
+    return b;
+}
+
+function findTools(){
+    var bases = [
+        sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") + "\\Microsoft\\WinGet\\Packages\\Genymobile.scrcpy_Microsoft.Winget.Source_8wekyb3d8bbwe",
+        sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") + "\\Programs\\scrcpy",
+        sh.ExpandEnvironmentStrings("%ProgramFiles%") + "\\scrcpy",
+        "C:\\scrcpy", "D:\\scrcpy", "D:\\Appinstall\\scrcpy"
+    ];
+    srcExe = "";
+    for (var i = 0; i < bases.length; i++){
+        var b = bases[i];
+        if (!fso.FolderExists(b)) continue;
+        if (fso.FileExists(b + "\\scrcpy.exe")) { srcExe = b + "\\scrcpy.exe"; break; }
+        try {
+            var subs = new Enumerator(fso.GetFolder(b).SubFolders);
+            for (; !subs.atEnd(); subs.moveNext()){
+                var nm = subs.item().Name.toLowerCase();
+                if (nm.indexOf("scrcpy") >= 0 && fso.FileExists(subs.item().Path + "\\scrcpy.exe")){
+                    srcExe = subs.item().Path + "\\scrcpy.exe";
+                    break;
+                }
+            }
+        } catch(e){}
+        if (srcExe) break;
+    }
+
+    adbExe = "adb";
+    var ab = [
+        sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") + "\\Microsoft\\WinGet\\Packages\\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\\platform-tools",
+        "C:\\platform-tools", "D:\\platform-tools"
+    ];
+    for (var j = 0; j < ab.length; j++){
+        if (fso.FileExists(ab[j] + "\\adb.exe")) { adbExe = ab[j] + "\\adb.exe"; break; }
+    }
+}
+
+function trim(s){ return String(s).replace(/^[\s\uFEFF\xA0]+|[\s\uFEFF\xA0]+$/g, ""); }
+
+function ini(k, d){
+    var v = d;
+    try {
+        if (!fso.FileExists(iniPath)) return v;
+        var ts = fso.OpenTextFile(iniPath, 1, false);
+        while (!ts.AtEndOfStream){
+            var ln = trim(ts.ReadLine());
+            var i = ln.indexOf("=");
+            if (i > 0 && trim(ln.substring(0, i)) == k){
+                v = trim(ln.substring(i + 1));
+                break;
+            }
+        }
+        ts.Close();
+    } catch(e){}
+    return v;
+}
+
+function loadCfg(){
+    $("txtSize").value = ini("MaxSize", "1152");
+    $("txtBit").value  = ini("BitRate", "8");
+    $("txtX").value    = ini("WinX", "100");
+    $("txtY").value    = ini("WinY", "60");
+    $("chkAwake").checked  = (ini("StayAwake", "1") == "1");
+    $("chkTop").checked    = (ini("AlwaysOnTop", "0") == "1");
+    $("chkBorder").checked = (ini("Borderless", "0") == "1");
+    $("chkFull").checked   = (ini("Fullscreen", "0") == "1");
+    $("chkAudio").checked  = (ini("Audio", "0") == "1");
+    $("chkClose").checked  = (ini("CloseAfter", "1") == "1");
+}
+
+function saveCfg(){
+    var ts = fso.CreateTextFile(iniPath, true, false);
+    ts.WriteLine("MaxSize=" + trim($("txtSize").value));
+    ts.WriteLine("BitRate=" + trim($("txtBit").value));
+    ts.WriteLine("WinX=" + trim($("txtX").value));
+    ts.WriteLine("WinY=" + trim($("txtY").value));
+    ts.WriteLine("StayAwake=" + ($("chkAwake").checked ? "1" : "0"));
+    ts.WriteLine("AlwaysOnTop=" + ($("chkTop").checked ? "1" : "0"));
+    ts.WriteLine("Borderless=" + ($("chkBorder").checked ? "1" : "0"));
+    ts.WriteLine("Fullscreen=" + ($("chkFull").checked ? "1" : "0"));
+    ts.WriteLine("Audio=" + ($("chkAudio").checked ? "1" : "0"));
+    ts.WriteLine("CloseAfter=" + ($("chkClose").checked ? "1" : "0"));
+    ts.Close();
+}
+
+function isRunning(){
+    try {
+        var loc = new ActiveXObject("WbemScripting.SWbemLocator");
+        var svc = loc.ConnectServer(".", "root\\cimv2");
+        var ps = svc.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name='scrcpy.exe'");
+        var n = 0, e = new Enumerator(ps);
+        for (; !e.atEnd(); e.moveNext()) n++;
+        return n > 0;
+    } catch(err){ return false; }
+}
+
+function deviceLine(){
+    try {
+        var ex = sh.Exec('"' + adbExe + '" devices');
+        var txt = ex.StdOut.ReadAll();
+        var lines = txt.split("\n");
+        for (var i = 0; i < lines.length; i++){
+            var ln = trim(lines[i]);
+            if (/\tdevice/.test(ln) || /  device/.test(ln)){
+                var parts = ln.split("\t");
+                if (parts.length > 1) return trim(parts[1]);
+                return trim(parts[0].split(" ")[0]);
+            }
+        }
+    } catch(e){}
+    return "";
+}
+
+function refreshDev(){
+    $("devtxt").innerText = "正在检测…";
+    var d = deviceLine();
+    if (d){
+        $("devBox").className = "on";
+        $("devtxt").innerText = isRunning() ? "手机已连接 · 投屏运行中" : "手机已连接 · 就绪";
+    } else {
+        $("devBox").className = "off";
+        $("devtxt").innerText = "没检测到手机（插 USB 线、开 USB 调试、点允许）";
+    }
+}
+
+function buildArgs(){
+    var sz = trim($("txtSize").value);
+    var br = trim($("txtBit").value);
+    var x  = trim($("txtX").value);
+    var y  = trim($("txtY").value);
+    if (!/^\d+$/.test(sz)) sz = "1152";
+    if (!/^\d+$/.test(br)) br = "8";
+    if (!/^\d+$/.test(x))  x = "100";
+    if (!/^\d+$/.test(y))  y = "60";
+    var s = "--max-size=" + sz + " --video-bit-rate=" + br + "M --shortcut-mod=lctrl";
+    if (!$("chkAudio").checked) s += " --no-audio";
+    if ($("chkAwake").checked)  s += " --stay-awake";
+    if ($("chkTop").checked)    s += " --always-on-top";
+    if ($("chkBorder").checked) s += " --window-borderless";
+    if ($("chkFull").checked)   s += " --fullscreen";
+    if (!$("chkFull").checked) s += " --window-x=" + x + " --window-y=" + y;
+    s += " --window-title=手机投屏";
+    return s;
+}
+
+function showErr(m){ $("errBox").style.display = "block"; $("errBox").innerText = m; }
+
+function doStart(){
+    $("errBox").style.display = "none";
+    if (!srcExe){ showErr("找不到 scrcpy.exe。请先在 PowerShell 运行：winget install Genymobile.scrcpy"); return; }
+    if (isRunning()){ alert("投屏已经在跑了，就是屏幕上那个手机窗口。\n\n想重开先在投屏窗口里按 Ctrl+W 关掉。"); return; }
+    if (deviceLine() == ""){
+        alert("没检测到手机。\n\n1. USB 线插电脑\n2. 手机：设置 - 开发者选项 - USB 调试 打开\n3. 手机上点『允许 USB 调试』\n\n弄好点『刷新』再试。");
+        return;
+    }
+    try { saveCfg(); } catch(e){}
+    /* 顺手恢复手机的 8787 有线转发（adb server 重启后会丢，重复执行无副作用） */
+    try { sh.Run('"' + adbExe + '" forward tcp:8787 tcp:8787', 0, true); } catch(e){}
+    try {
+        sh.Run('"' + srcExe + '" ' + buildArgs(), 0, false);
+    } catch(err){
+        showErr("启动失败：" + err.message);
+        return;
+    }
+    if ($("chkClose").checked) { window.close(); }
+    else { $("devtxt").innerText = "已发出启动命令"; }
+}
+
+function doUseSelf(){
+    var x = window.screenLeft;
+    var y = window.screenTop;
+    $("txtX").value = x;
+    $("txtY").value = y;
+    $("winInfo").innerText = "已按本窗口定位 → 画面左上角 " + x + "," + y + "（点保存后生效）";
+}
+
+function doReset(){
+    $("txtSize").value = "1152";
+    $("txtBit").value = "8";
+    $("txtX").value = "100";
+    $("txtY").value = "60";
+    $("chkAwake").checked = true;
+    $("chkTop").checked = false;
+    $("chkBorder").checked = false;
+    $("chkFull").checked = false;
+    $("chkAudio").checked = false;
+    $("chkClose").checked = true;
+}
+</script>
+</body>
+</html>
