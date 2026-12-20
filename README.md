@@ -95,6 +95,7 @@
 
 **无边框时也要传 `--window-x/y`。** 早期版本的判断写反了，勾上无边框就把位置参数吞掉，scrcpy 自己开在屏幕中央，你保存的坐标等于没填。
 
+**手机断开后 scrcpy 可能留下僵尸进程。** 拔线或换设备后，scrcpy 的窗口消失了但 `scrcpy.exe` 进程还挂着（`MainWindowHandle=0`），面板如果只按进程名判断就会误报「投屏已经在跑了」。现在改成同时检查窗口是否真的存在（`tasklist /V` 的窗口标题列），发现这种僵尸会自动 `taskkill` 清掉再启动。
 **没有 `Ctrl+W` 关闭。** scrcpy 5.0.1 不认这个组合。要么点标题栏的 X，要么 `Alt+F4`。
 
 **adb 的端口转发会被清掉。** 如果手机上有别的服务依赖 `adb forward tcp:PORT tcp:PORT`，`adb kill-server`、拔插 USB 都会让转发消失，重建：

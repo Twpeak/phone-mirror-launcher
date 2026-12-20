@@ -272,16 +272,17 @@ function saveCfg(){
     ts.Close();
 }
 
-function isRunning(){
+/* 0 = 没有 scrcpy 进程；1 = 有进程但没窗口（手机断开后的僵尸）；2 = 有进程且有窗口（正常在跑） */
+function scrcpyState(){
     try {
-        var loc = new ActiveXObject("WbemScripting.SWbemLocator");
-        var svc = loc.ConnectServer(".", "root\\cimv2");
-        var ps = svc.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name='scrcpy.exe'");
-        var n = 0, e = new Enumerator(ps);
-        for (; !e.atEnd(); e.moveNext()) n++;
-        return n > 0;
-    } catch(err){ return false; }
+        var ex = sh.Exec('tasklist /FI "IMAGENAME eq scrcpy.exe" /V /FO CSV /NH');
+        var txt = ex.StdOut.ReadAll();
+        if (!txt || txt.indexOf("scrcpy.exe") < 0) return 0;
+        return (txt.indexOf("手机投屏") >= 0) ? 2 : 1;
+    } catch(err){ return 0; }
 }
+
+function isRunning(){ return scrcpyState() == 2; }
 
 function deviceLine(){
     try {
@@ -337,7 +338,12 @@ function showErr(m){ $("errBox").style.display = "block"; $("errBox").innerText 
 function doStart(){
     $("errBox").style.display = "none";
     if (!srcExe){ showErr("找不到 scrcpy.exe。请先在 PowerShell 运行：winget install Genymobile.scrcpy"); return; }
-    if (isRunning()){ alert("投屏已经在跑了，就是屏幕上那个手机窗口。\n\n想重开先在投屏窗口里按 Ctrl+W 关掉。"); return; }
+    var _st = scrcpyState();
+    if (_st == 2){ alert("投屏已经在跑了，就是屏幕上那个手机窗口。\n\n想重开就点窗口右上角的 X（无边框窗口按 Alt+F4）。"); return; }
+    if (_st == 1){
+        /* 有进程但没窗口 = 上次手机断开留下的僵尸，先清掉再启动 */
+        try { sh.Run('taskkill /F /IM scrcpy.exe', 0, true); } catch(e){}
+    }
     if (deviceLine() == ""){
         alert("没检测到手机。\n\n1. USB 线插电脑\n2. 手机：设置 - 开发者选项 - USB 调试 打开\n3. 手机上点『允许 USB 调试』\n\n弄好点『刷新』再试。");
         return;
